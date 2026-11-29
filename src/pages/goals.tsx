@@ -1,3 +1,4 @@
+import {GoalTasks} from '../ui/agenda/integrations';
 import {memoria,useQuery} from '../app/memoria';
 import { useSearchParams } from 'react-router';
 import { orderGoals } from '../core/growth';
@@ -52,7 +53,7 @@ function GoalForm({ goal, close }: { goal?: Goal; close: () => void }) {
           const goalType = event.target.value as GoalFields['goalType'];
           setFields(previous => ({ ...previous, goalType, targetValue: goalType === 'completionRate' ? 80 : 30 }));
         }}>{Object.entries(goalTypes).map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></Field>
-        <Field label={fields.goalType === 'completionRate' ? '目标完成率（%）' : fields.goalType === 'streak' ? '连续计划天数' : fields.goalType==='studyMinutes'?'目标学习分钟':fields.goalType==='reviews'?'目标正式复习次数':fields.goalType==='matureCards'?'目标成熟卡片数':fields.goalType==='recallRate'?'目标回忆率（%）':'目标打卡次数'}>
+        <Field label={fields.goalType === 'completionRate' ? '目标完成率（%）' : fields.goalType === 'streak' ? '连续计划天数' : fields.goalType==='studyMinutes'?'目标学习分钟':fields.goalType==='reviews'?'目标正式复习次数':fields.goalType==='matureCards'?'目标成熟卡片数':fields.goalType==='recallRate'?'目标回忆率（%）':fields.goalType==='tasks'?'目标待办数量':'目标打卡次数'}>
           <input required type="number" value={fields.targetValue || ''} min="1" max={fields.goalType === 'completionRate' ? 100 : 100_000}
             onChange={event => set('targetValue', Number(event.target.value))} />
         </Field>
@@ -109,7 +110,7 @@ export function Goals() {
   const [editor, setEditor] = useState<{ goal?: Goal } | null>(null);
   const [deleting, setDeleting] = useState<Goal | null>(null);
   const [busy, setBusy] = useState(false);
-  const unit = { count: '次', completionRate: '%', streak: '天',studyMinutes:'分钟',reviews:'次',matureCards:'张',recallRate:'%' };
+  const unit = { count: '次', completionRate: '%', streak: '天',studyMinutes:'分钟',reviews:'次',matureCards:'张',recallRate:'%',tasks:'项' };
   const [query, setQuery] = useSearchParams();
   const creating = query.has('create');
   const goals = orderGoals([...data.goals].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
@@ -150,6 +151,7 @@ export function Goals() {
                 {goal.milestones.map(item => <label className="check-field" key={item.id}><input type="checkbox" checked={!!item.doneOn}
                   onChange={() => { void commit(() => repository.setMilestone(goal.id, item.id, !item.doneOn), '里程碑已更新。'); }} />{item.title}</label>)}
               </fieldset>}
+              <GoalTasks goalId={goal.id}/>
               <div className="inline-actions">
                 <IconButton label={'编辑目标 ' + goal.title} onClick={() => setEditor({ goal })}><Pencil size={16} aria-hidden /></IconButton>
                 <IconButton label={'删除目标 ' + goal.title} onClick={() => setDeleting(goal)}><Trash2 size={16} aria-hidden /></IconButton>

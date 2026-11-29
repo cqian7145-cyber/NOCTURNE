@@ -1,3 +1,4 @@
+import {TaskReport} from '../ui/agenda/integrations';
 import { DeepInsights } from '../ui/deep-insights';
 import { useMemo, useState } from 'react';
 import { BarChart3, ChartNoAxesCombined, Flame } from 'lucide-react';
@@ -90,6 +91,7 @@ export function Analytics() {
         </li>;
       })}</ul> : <Empty icon={BarChart3} title="暂无习惯表现">选中的日期有计划后，即可比较不同习惯。</Empty>}
     </section>
+    {valid&&<TaskReport start={start} end={end} full/>}
     {valid && <DeepInsights start={start} end={end} />}
     <Heatmap />
     <p className="insights-note"><ChartNoAxesCombined size={16} aria-hidden />全勤按计划日计算。今天尚未完成时，保留截至昨天的连续天数。</p>

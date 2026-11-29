@@ -227,7 +227,7 @@ function Backup({ exportData }: { exportData: (password?: string) => Promise<voi
         <label className="check-field"><input type="radio" name="restore" checked={mode === 'merge'} onChange={() => setMode('merge')} />合并记录；学习历史分叉时需选择处理方式</label>
         <label className="check-field"><input type="radio" name="restore" checked={mode === 'replace'} onChange={() => setMode('replace')} />完全替换，包括偏好和计时状态</label>
       </fieldset>
-<p>知识 {incoming.snapshot.memory.nodes.length} 条 · 卡片 {incoming.snapshot.memory.cards.length} 张 · 复习日志 {incoming.snapshot.memory.logs.length} 条 · 附件 {incoming.snapshot.memory.attachments.length} 个</p>
+<p>待办 {incoming.snapshot.tasks.length} 条 · 知识 {incoming.snapshot.memory.nodes.length} 条 · 卡片 {incoming.snapshot.memory.cards.length} 张 · 复习日志 {incoming.snapshot.memory.logs.length} 条 · 附件 {incoming.snapshot.memory.attachments.length} 个</p>
       <Field label="学习历史冲突策略"><select value={historyChoice??''} onChange={e=>setHistoryChoice(e.target.value as 'local'|'incoming')}><option value="">检测到分叉时停止导入</option><option value="local">保留本地卡片状态</option><option value="incoming">采用导入卡片状态</option></select></Field>
       {!confirmation && error && <p className="form-error" role="alert">{error}</p>}
       <div className="inline-actions">
@@ -264,7 +264,7 @@ function Backup({ exportData }: { exportData: (password?: string) => Promise<voi
     {confirmation && <Dialog title={confirmation === 'replace' ? '替换本地记录' : '清空本地数据'} reduced={reduced} busy={busy}
       onClose={() => setConfirmation(undefined)}>
       <div className="dialog-body">
-        {confirmation === 'replace' ? <p>当前习惯、打卡、知识、卡片、图片、复习、专注、目标及偏好会被所选备份替换。</p>
+        {confirmation === 'replace' ? <p>当前习惯、打卡、待办、知识、卡片、图片、复习、专注、目标及偏好会被所选备份替换。</p>
           : <Field label="输入「清空」确认" wide><input value={word} onChange={event => setWord(event.target.value)} /></Field>}
         {error && <p className="form-error" role="alert">{error}</p>}
         <button type="button" className="text-button" disabled={busy} onClick={() => { void exportData(); }}>先导出备份</button>

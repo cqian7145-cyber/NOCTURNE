@@ -1,15 +1,38 @@
 {
-  "date": "2026-11-26",
-  "version": "3.0.0",
-  "baseline": "67871a947906ee719c9ddd3ec93377fdd8af669b",
-  "unitTests": 50,
-  "browserScenarios": 17,
-  "finalMemoriaScenarios": 6,
+  "date": "2026-11-29",
+  "version": "3.1.0",
+  "release": "AGENDA",
+  "baseline": "714c24b27b83b1378d11760510eac2d4274ba04e",
+  "checks": {
+    "lint": "passed",
+    "typecheck": "passed",
+    "unit": "passed",
+    "build": "passed",
+    "e2e": "passed"
+  },
+  "unitTests": 72,
+  "agendaUnitTests": 22,
+  "browserScenarios": 26,
+  "agendaBrowserScenarios": 9,
+  "browserStats": {
+    "startTime": "2026-11-29T05:37:41.706Z",
+    "duration": 49242.062,
+    "expected": 26,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
   "performance": {
     "cards": 10000,
     "logs": 100000,
-    "browserMs": 864,
-    "searchMs": 289,
-    "analyticsMs": 1417
-  }
+    "browserMs": 1033,
+    "searchMs": 329,
+    "analyticsMs": 1727
+  },
+  "evidence": {
+    "database": "actual IndexedDB V3 -> V4 preserves journal/cards/reviewLogs",
+    "offline": "dedicated production preview server closed before offline create/complete/reload",
+    "concurrency": "real same-origin browser tabs reject stale edits and claim one reminder"
+  },
+  "screenshots": "docs/agenda"
 }

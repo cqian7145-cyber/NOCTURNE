@@ -1,3 +1,6 @@
+import {useAgenda} from '../ui/agenda/task-editor';
+import {taskGoalValues} from '../core/agenda/task-stats';
+import {TaskReport} from '../ui/agenda/integrations';
 import {StudyReport} from '../ui/memory-integration';
 import { deepWork, period, reviewSummary } from '../core/growth';
 import { useState, type FormEvent } from 'react';
@@ -54,6 +57,7 @@ function Notes({ type, start, saved }: { type: Review['type']; start: string; sa
 }
 
 export function Reviews() {
+  const {tasks}=useAgenda();
   const { data, stats, today } = useJournal();
   const [kind, setKind] = useState<Review['type']>('weekly');
   const [chosen, setChosen] = useState<string>();
@@ -82,7 +86,7 @@ export function Reviews() {
     : '较前一周期' + (difference > 0 ? '提高 ' : '下降 ') + Math.abs(difference) + ' 个百分点';
   const Direction = difference === null || difference === 0 ? Minus : difference > 0 ? TrendingUp : TrendingDown;
   const goals = weekly ? [] : data.goals.filter(goal => goal.startDate <= cutoff && (!goal.endDate || goal.endDate >= start));
-  const monthStats = cutoff === today ? stats : makeStats(data, cutoff);
+  const monthStats = cutoff === today ? stats : makeStats(data, cutoff,taskGoalValues(data,tasks,cutoff));
 
   function shift(direction: -1 | 1) {
     const next = selected.shift(direction);
@@ -139,6 +143,7 @@ export function Reviews() {
         </section>}
       </div>
       <div className="review-stack">
+        <TaskReport start={start} end={cutoff} full/>
         <StudyReport start={start} end={cutoff}/>
         <Notes key={kind + start} type={kind} start={start} saved={saved} />
         {recent.length > 0 && <section className="panel">

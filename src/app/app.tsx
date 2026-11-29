@@ -1,8 +1,9 @@
+import {AgendaProvider} from '../ui/agenda/task-editor';
 import { CommandCenter } from '../ui/command';
 import { repository } from '../core/repository';
 import { timerRunning } from '../core/focus';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Brain, BarChart3, CalendarDays, Ellipsis, FileText, LayoutGrid, Settings, Target, Timer, Layers3, BookOpen, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
+import { ListTodo, Brain, BarChart3, CalendarDays, Ellipsis, FileText, LayoutGrid, Settings, Target, Timer, Layers3, BookOpen, PanelLeftClose, PanelLeftOpen, type LucideIcon } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router';
 import { modes } from '../core/model';
@@ -11,6 +12,7 @@ import { HabitEditorProvider } from '../ui/habits';
 import { Dialog, ease, timing } from '../ui/primitives';
 import { JournalProvider, timerLabel, useJournal, useNow } from './journal';
 
+const Agenda = lazy(() => import('../pages/agenda').then(module=>({default:module.Agenda})));
 const Memoria = lazy(() => import('../pages/memoria').then(module=>({default:module.Memoria})));
 const Analytics = lazy(() => import('../pages/analytics').then(module => ({ default: module.Analytics })));
 const Calendar = lazy(() => import('../pages/calendar').then(module => ({ default: module.Calendar })));
@@ -22,9 +24,10 @@ const Domains = lazy(() => import('../pages/domains').then(module => ({ default:
 const Chronicle = lazy(() => import('../pages/chronicle').then(module => ({ default: module.Chronicle })));
 const pages: { path: string; label: string; short: string; icon: LucideIcon; Component: React.ComponentType; mobile?: boolean }[] = [
   { path: '/', label: '今日总览', short: '今日', icon: LayoutGrid, Component: Dashboard, mobile: true },
+  { path: '/agenda', label: '每日待办', short:'待办',icon:ListTodo,Component:Agenda,mobile:true },
   { path: '/memoria/*', label: 'MEMORIA 知识', short: '知识', icon: Brain, Component: Memoria },
   { path: '/calendar', label: '日历', short: '日历', icon: CalendarDays, Component: Calendar, mobile: true },
-  { path: '/analytics', label: '数据洞察', short: '洞察', icon: BarChart3, Component: Analytics, mobile: true },
+  { path: '/analytics', label: '数据洞察', short: '洞察', icon: BarChart3, Component: Analytics },
   { path: '/domains', label: '人生领域', short: '领域', icon: Layers3, Component: Domains },
   { path: '/chronicle', label: '成长编年史', short: '编年史', icon: BookOpen, Component: Chronicle },
   { path: '/goals', label: '目标', short: '目标', icon: Target, Component: Goals },
@@ -89,7 +92,7 @@ function MobileNavigation() {
     </nav>
     {more && <Dialog title="更多页面" sheet reduced={reduced} onClose={() => setMore(false)}>
       <nav aria-label="更多导航" className="dialog-body mobile-menu">
-        {pages.filter(page => !page.mobile).map(({ path, label, icon: Icon }) => <NavLink to={path} key={path} className="nav-link" onClick={() => setMore(false)}>
+        {pages.filter(page => !page.mobile).map(({ path, label, icon: Icon }) => <NavLink to={path.replace('/*','')} key={path} className="nav-link" onClick={() => setMore(false)}>
           <Icon size={18} aria-hidden />{label}
         </NavLink>)}
       </nav>
@@ -138,5 +141,5 @@ function Shell() {
 }
 
 export function App() {
-  return <JournalProvider><HabitEditorProvider><Shell /></HabitEditorProvider></JournalProvider>;
+  return <JournalProvider><HabitEditorProvider><AgendaProvider><Shell /></AgendaProvider></HabitEditorProvider></JournalProvider>;
 }

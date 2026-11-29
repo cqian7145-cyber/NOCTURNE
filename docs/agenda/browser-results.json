@@ -1,0 +1,253 @@
+{
+  "stats": {
+    "startTime": "2026-11-29T05:37:41.706Z",
+    "duration": 49242.062,
+    "expected": 26,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "performance": {
+    "cards": 10000,
+    "logs": 100000,
+    "browserMs": 1033,
+    "searchMs": 329,
+    "analyticsMs": 1727
+  },
+  "scenarios": [
+    {
+      "file": "agenda.spec.ts",
+      "line": 10,
+      "title": "Dashboard captures, completes, reopens and reloads tasks without habits",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "agenda.spec.ts",
+      "line": 17,
+      "title": "task details, independent calendar dates, subtasks, archive and trash restore",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "agenda.spec.ts",
+      "line": 34,
+      "title": "overnight pending tasks remain discoverable and rolling never changes deadlines",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "agenda.spec.ts",
+      "line": 43,
+      "title": "goal, domain, focus, reviews and chronicle reflect task completion",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "agenda.spec.ts",
+      "line": 58,
+      "title": "command center quickly creates, searches and completes tasks",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "agenda.spec.ts",
+      "line": 64,
+      "title": "manual reorder, quadrant drag, search and mobile layout remain usable",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "agenda.spec.ts",
+      "line": 75,
+      "title": "encrypted backups restore tasks alongside existing habits and memory cards",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "agenda.spec.ts",
+      "line": 85,
+      "title": "cached PWA creates and completes tasks after the server is really closed",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "agenda.spec.ts",
+      "line": 93,
+      "title": "real tabs reject stale edits, synchronize completion and claim one due reminder",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "ascension.spec.ts",
+      "line": 3,
+      "title": "domain, measured progress, keyboard commands and chronicle work across reloads",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "ascension.spec.ts",
+      "line": 52,
+      "title": "production manifest is installable and a lazy route opens offline",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "journal.spec.ts",
+      "line": 31,
+      "title": "first run, three habits, check, reload, shared analytics, calendar and undo",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "journal.spec.ts",
+      "line": 74,
+      "title": "historical entry timestamps and a live update in a second tab",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "journal.spec.ts",
+      "line": 95,
+      "title": "goal progress follows checks and weekly/monthly notes survive reload",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "journal.spec.ts",
+      "line": 126,
+      "title": "resumes a saved paused timer, records only one session and supports rest",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "journal.spec.ts",
+      "line": 157,
+      "title": "validates backups, downloads, gates clear, and restores via the preview",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "journal.spec.ts",
+      "line": 193,
+      "title": "shows both in-app and permitted browser reminders for a due habit",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "journal.spec.ts",
+      "line": 210,
+      "title": "reopens the production build offline and keeps the same local records",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "journal.spec.ts",
+      "line": 224,
+      "title": "storage errors show a recoverable application state",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "journal.spec.ts",
+      "line": 234,
+      "title": "five viewports, accessible heatmap keyboard navigation and reduced motion",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "memoria.spec.ts",
+      "line": 11,
+      "title": "formal keyboard review, undo, reload and edited cards preserve memory",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "memoria.spec.ts",
+      "line": 25,
+      "title": "all note templates and local image occlusion work on mobile",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "memoria.spec.ts",
+      "line": 36,
+      "title": "knowledge autosave, Markdown cards, versions and local rich images survive reload",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "memoria.spec.ts",
+      "line": 43,
+      "title": "CSV import deduplicates and full ZIP is downloadable",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "memoria.spec.ts",
+      "line": 50,
+      "title": "MEMORIA lazy route opens offline before first visit",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    },
+    {
+      "file": "memoria.spec.ts",
+      "line": 54,
+      "title": "10k cards and 100k logs stay responsive in real IndexedDB",
+      "ok": true,
+      "status": [
+        "passed"
+      ]
+    }
+  ]
+}

@@ -12,3 +12,5 @@ coverage/
 *.sqlite-*
 NOCTURNE-*.json
 NOCTURNE*.zip
+
+*.log

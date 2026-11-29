@@ -132,7 +132,7 @@ export function makeStats(data: Snapshot, today: string, learning:Record<string,
     const linked = habits.filter(h => goal.habitIds.includes(h.id));
     const rows = range(goal.startDate, goal.endDate ?? today, linked);
     const summary = summarize(rows);
-    const value = ['studyMinutes','reviews','matureCards','recallRate'].includes(goal.goalType) ? learning[goal.id]??null : goal.goalType === 'count' ? summary.done : goal.goalType === 'streak' ? streak(rows, today).longest : summary.rate;
+    const value = ['studyMinutes','reviews','matureCards','recallRate','tasks'].includes(goal.goalType) ? learning[goal.id]??null : goal.goalType === 'count' ? summary.done : goal.goalType === 'streak' ? streak(rows, today).longest : summary.rate;
     const actionProgress = Math.min(100, (value ?? 0) / goal.targetValue * 100);
     const milestones = goal.milestones ?? [];
     const marked = milestones.filter(item => item.doneOn && item.doneOn <= today).length;

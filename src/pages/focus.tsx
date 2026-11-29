@@ -1,3 +1,6 @@
+import {agenda} from '../app/agenda';
+import {useAgenda} from '../ui/agenda/task-editor';
+import {isActive,isOpen} from '../core/agenda/task-engine';
 import {memoria,useQuery} from '../app/memoria';
 import {useNavigate} from 'react-router';
 import { isWork } from '../core/growth';
@@ -16,6 +19,8 @@ export function Focus() {
   const [mode, setMode] = useState<FocusMode>('focus');
   const [minutes, setMinutes] = useState<number>(modeMinutes.focus);
   const [query] = useSearchParams();
+  const {tasks}=useAgenda();
+  const [linkedTask,setLinkedTask]=useState(query.get('task')??'');
   const [habit, setHabit] = useState(query.get('habit') ?? '');
   const navigate=useNavigate();
   const {value:memory}=useQuery(()=>memoria.overview());
@@ -74,7 +79,7 @@ export function Focus() {
   async function start(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    await commit(() => repository.startTimer(mode, minutes, workMode && habit ? habit : undefined, workMode ? { task, goalId: goal || undefined,deckId:deckId||undefined,nodeId:nodeId||undefined } : undefined));
+    await commit(() => {const linked=tasks.find(t=>t.id===linkedTask);if(workMode&&linkedTask&&!linked)throw new Error('关联待办已不存在，请重新选择。');if(workMode&&linked)return agenda.startFocus(linked.id,linked.revision,minutes||25,mode==='stopwatch'?'stopwatch':'focus');return repository.startTimer(mode, minutes, workMode && habit ? habit : undefined, workMode ? { task, goalId: goal || undefined,deckId:deckId||undefined,nodeId:nodeId||undefined } : undefined);});
     setBusy(false);
   }
 
@@ -88,7 +93,7 @@ export function Focus() {
     if (ok && action === 'reset') {
       setMode(timer.mode);
       setMinutes(timer.plannedSeconds / 60);
-      setHabit(timer.habitId ?? '');
+      setHabit(timer.habitId ?? '');setLinkedTask(timer.taskId??'');setTask(timer.task??'');
     }
     setBusy(false);
   }
@@ -126,6 +131,7 @@ export function Focus() {
           <p className="field-note">{timer.mode !== 'stopwatch' && currentMinutes + ' 分钟'}{timer.task && ' · ' + timer.task}{timer.habitId && ' · ' + (stats.habits.find(item => item.id === timer.habitId)?.name ?? '')}</p>
         </> : <form onSubmit={start} className="timer-setup">
           <div className="form-grid">
+            {workMode&&<Field label="关联待办"><select aria-label="专注关联待办" value={linkedTask} onChange={e=>setLinkedTask(e.target.value)}><option value="">不关联一次性事务</option>{tasks.filter(t=>isActive(t)&&isOpen(t)).map(t=><option key={t.id} value={t.id}>{t.title}</option>)}</select></Field>}
             {workMode&&<><Field label="学习卡组"><select value={deckId} onChange={e=>setDeckId(e.target.value)}><option value="">不关联</option>{memory?.decks.map(d=><option key={d.id} value={d.id}>{d.name}</option>)}</select></Field><Field label="知识节点"><select value={nodeId} onChange={e=>setNodeId(e.target.value)}><option value="">不关联</option>{memory?.nodes.filter(n=>!n.trashed).map(n=><option key={n.id} value={n.id}>{n.title}</option>)}</select></Field></>}
             {mode !== 'stopwatch' && <Field label="时长（分钟）"><input type="number" min="1" max="180" required value={minutes || ''}
               onChange={event => setMinutes(Number(event.target.value))} /></Field>}

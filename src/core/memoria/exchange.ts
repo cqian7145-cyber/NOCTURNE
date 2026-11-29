@@ -1,3 +1,4 @@
+import {reconcileTaskEvents} from '../agenda/integrations';
 import {z} from 'zod';
 import {zipSync,unzipSync,strToU8,strFromU8} from 'fflate';
 import type {JournalDatabase} from '../database';
@@ -7,11 +8,16 @@ import {parseDelimited,templates} from './content';
 import {blankNote,stamp} from './repository';
 import {freshMemory} from './scheduler';
 
-const envelope=z.object({version:z.literal(3),exportedAt:z.iso.datetime(),journal:snapshotSchema,memory:memoryBackupSchema});
+import {taskSchema,agendaSettingsSchema,defaultAgendaSettings} from '../agenda/model';
+const envelope=z.preprocess(raw=>{if(typeof raw==='object'&&raw!==null&&'version'in raw&&raw.version===3)return{...raw,version:4,tasks:[],agendaSettings:defaultAgendaSettings()};return raw;},z.object({version:z.literal(4),exportedAt:z.iso.datetime(),journal:snapshotSchema,memory:memoryBackupSchema,tasks:z.array(taskSchema).max(100000),agendaSettings:agendaSettingsSchema}));
 export type FullBackup=z.infer<typeof envelope>;
 const pairs=[['nodes','knowledgeNodes'],['blocks','knowledgeBlocks'],['decks','decks'],['notes','notes'],['cards','cards'],['logs','reviewLogs'],['sessions','studySessions'],['links','knowledgeLinks'],['rules','studyRules']] as const;
 function crossValidate(data:FullBackup){
   validateMemory(data.memory);
+  const taskIds=new Set(data.tasks.map(t=>t.id));if(taskIds.size!==data.tasks.length)throw new Error('备份包含重复任务标识。');
+  const goalIds=new Set(data.journal.goals.map(g=>g.id)),domainIds=new Set(data.journal.domains.map(d=>d.id)),deckIds=new Set(data.memory.decks.map(d=>d.id));
+  if(data.tasks.some(t=>t.goalId&&!goalIds.has(t.goalId)||t.domainId&&!domainIds.has(t.domainId)||t.deckId&&!deckIds.has(t.deckId)))throw new Error('待办的目标、领域或卡组关联缺失。');
+  if([...data.journal.sessions,...(data.journal.timer?[data.journal.timer]:[])].some(s=>s.taskId&&!taskIds.has(s.taskId))||data.journal.events.some(e=>e.sourceTaskId&&!taskIds.has(e.sourceTaskId)))throw new Error('待办关联的专注或成长事件不完整。');
   const habits=new Set(data.journal.habits.map(h=>h.id)),domains=new Set(data.journal.domains.map(d=>d.id)),decks=new Set(data.memory.decks.map(d=>d.id)),nodes=new Set(data.memory.nodes.map(n=>n.id));
   if(data.memory.rules.some(r=>!habits.has(r.habitId)||r.deckId&&!decks.has(r.deckId))||data.memory.nodes.some(n=>n.domainId&&!domains.has(n.domainId)))throw new Error('备份的习惯或领域关联缺失。');
   if([...data.journal.sessions,...(data.journal.timer?[data.journal.timer]:[])].some(s=>s.deckId&&!decks.has(s.deckId)||s.nodeId&&!nodes.has(s.nodeId)))throw new Error('专注的学习关联缺失。');
@@ -19,8 +25,8 @@ function crossValidate(data:FullBackup){
 export function parseFull(text:string):FullBackup{
   if(text.length>200_000_000)throw new Error('备份超过 200MB，请使用 ZIP。');
   let raw:unknown;try{raw=JSON.parse(text);}catch{throw new Error('请选择有效的 JSON 备份。');}
-  const result=typeof raw==='object'&&raw!==null&&'version'in raw&&raw.version===3?envelope.parse(raw):
-    {version:3 as const,exportedAt:new Date().toISOString(),journal:snapshotSchema.parse(raw),memory:emptyMemory()};
+  const result=typeof raw==='object'&&raw!==null&&'version'in raw&&[3,4].includes(Number(raw.version))?envelope.parse(raw):
+    {version:4 as const,exportedAt:new Date().toISOString(),journal:snapshotSchema.parse(raw),memory:emptyMemory(),tasks:[],agendaSettings:defaultAgendaSettings()};
   crossValidate(result);return result;
 }
 const b64=(bytes:Uint8Array)=>{let text='';for(let i=0;i<bytes.length;i+=8192)text+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(text);};
@@ -37,7 +43,8 @@ export async function capture(db:JournalDatabase):Promise<FullBackup>{
     memory.settings=await db.memorySettings.get('current')??memory.settings;
     const files=await db.attachments.toArray();
     memory.attachments=files.map(a=>({id:a.id,mime:a.mime,size:a.size,hash:a.hash,name:a.name,createdAt:a.createdAt}));
-    return{data:{version:3 as const,exportedAt:new Date().toISOString(),journal:(await db.journal.get('current'))?.value??emptySnapshot(),memory},files};
+    const tasks=await db.tasks.toArray(),agendaSettings=await db.agendaSettings.get('current')??defaultAgendaSettings();
+    return{data:{version:4 as const,tasks,agendaSettings,exportedAt:new Date().toISOString(),journal:(await db.journal.get('current'))?.value??emptySnapshot(),memory},files};
   });
   for(const item of snapshot.data.memory.attachments){const blob=snapshot.files.find(f=>f.id===item.id)!.blob;item.data=b64(new Uint8Array(await blob.arrayBuffer()));}
   return snapshot.data;
@@ -70,8 +77,11 @@ export async function restoreFull(db:JournalDatabase,input:FullBackup,mode:'merg
       memory.logs=memory.logs.map(log=>{if(!log.formal||!conflicting.has(log.cardId))return log;const card=memory.cards.find(c=>c.id===log.cardId)!;return{...log,excluded:!ancestor(log.id,card.lastLogId)&&!log.undone};});
       memory.attachments=combine(current.attachments,parsed.memory.attachments,choice==='incoming');
       memory.settings=choice==='incoming'?parsed.memory.settings:current.settings;
-      result={...parsed,journal:mergeBackup((await db.journal.get('current'))?.value??emptySnapshot(),parsed.journal),memory};crossValidate(result);
+      const map=new Map((await db.tasks.toArray()).map(t=>[t.id,t]));for(const task of parsed.tasks){const previous=map.get(task.id);if(!previous||task.updatedAt>previous.updatedAt||task.updatedAt===previous.updatedAt&&task.revision>previous.revision)map.set(task.id,task);}
+      result={...parsed,tasks:[...map.values()],agendaSettings:await db.agendaSettings.get('current')??parsed.agendaSettings,journal:mergeBackup((await db.journal.get('current'))?.value??emptySnapshot(),parsed.journal),memory};crossValidate(result);
     }else for(const table of db.tables)await table.clear();
+    result={...result,journal:reconcileTaskEvents(result.journal,result.tasks)};crossValidate(result);
+    await db.tasks.bulkPut(result.tasks);await db.agendaSettings.put(result.agendaSettings);
     await db.journal.put({id:'current',value:result.journal});
     for(const[key,table]of pairs)await db.table(table).bulkPut(result.memory[key]);
     await db.attachments.bulkPut(attachments.filter(a=>result.memory.attachments.find(meta=>meta.id===a.id)?.hash===a.hash));await db.memorySettings.put(result.memory.settings);

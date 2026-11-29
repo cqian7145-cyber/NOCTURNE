@@ -1,3 +1,4 @@
+import {MemoriaTaskAction} from '../../ui/agenda/integrations';
 import {NavLink,Link,Route,Routes,useNavigate} from 'react-router';
 import {useState} from 'react';
 import {Brain,Plus,ArrowUpRight} from 'lucide-react';
@@ -20,6 +21,7 @@ export function MemoryHome(){
   async function start(){setBusy(true);await commit(async()=>{const s=await memoria.startSession(mode,deck||undefined,undefined,override);navigate('/memoria/recall?session='+s.id);});setBusy(false);}
   return <><section className="memory-hero"><div><span className="eyebrow">MEMORIA / KEEP WHAT MATTERS</span><h2>让知识，成为你的一部分。</h2><p>行动留下痕迹，主动回忆让它留得更久。</p><Link className="hero-link" to="/memoria/vault">记录一个想法 <ArrowUpRight size={15}/></Link></div><Brain size={100} strokeWidth={.6} aria-hidden/></section>
     <dl className="memory-metrics"><div><dt>到期复习</dt><dd>{o?.due??0}</dd></div><div><dt>待学习</dt><dd>{o?.newCards??0}</dd></div><div><dt>成熟卡片</dt><dd>{facts?.mature??0}</dd></div><div><dt>知识节点</dt><dd>{facts?.notes.length??0}</dd></div></dl>
+    <div className="inline-actions"><MemoriaTaskAction/></div>
     <section className="panel"><h2>今日回忆</h2><p>默认新卡 20 张，到期卡 100 张。上限控制本轮数量，积压仍会完整显示。</p>
       <div className="form-grid"><Field label="复习模式"><select value={mode} onChange={e=>setMode(e.target.value as ReviewSession['mode'])}>{Object.entries({daily:'今日队列',deck:'指定卡组',weak:'薄弱卡片',exam:'考试模拟（不更新记忆）',practice:'自由练习（不更新记忆）',focus:'专注复习'}).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></Field>
       <Field label="卡组"><select value={deck} onChange={e=>setDeck(e.target.value)}><option value="">全部卡组</option>{o?.decks.filter(d=>!d.archived).map(d=><option value={d.id} key={d.id}>{d.name}</option>)}</select></Field></div>

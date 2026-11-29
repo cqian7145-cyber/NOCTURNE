@@ -128,7 +128,7 @@ it('learning goals derive from real data and focus-linked review time is dedupli
 });
 it('upgrades a real V2 IndexedDB without altering its snapshot',async()=>{
   const oldName='v2-'+crypto.randomUUID(),v2=new Dexie(oldName);v2.version(2).stores({journal:'id'});const snapshot=emptySnapshot();await v2.table('journal').put({id:'current',value:snapshot});v2.close();
-  const upgraded=new JournalDatabase(oldName);await upgraded.open();expect((await upgraded.journal.get('current'))!.value).toEqual(snapshot);expect(upgraded.verno).toBe(3);expect(await upgraded.cards.count()).toBe(0);upgraded.close();await Dexie.delete(oldName);
+  const upgraded=new JournalDatabase(oldName);await upgraded.open();expect((await upgraded.journal.get('current'))!.value).toEqual(snapshot);expect(upgraded.verno).toBe(4);expect(await upgraded.cards.count()).toBe(0);upgraded.close();await Dexie.delete(oldName);
 });
 
 it('undo after midnight repairs the original habit day',async()=>{

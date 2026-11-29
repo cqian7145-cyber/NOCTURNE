@@ -6,7 +6,7 @@ export const categories = ['学习', '健康', '创作', '生活'] as const;
 export const colors = ['lilac', 'sage', 'amber', 'blue', 'rose'] as const;
 export const icons = ['book', 'code', 'dumbbell', 'moon', 'leaf', 'pen', 'globe', 'spark'] as const;
 export const schedules = { daily: '每天', weekdays: '工作日', weekends: '周末', custom: '自定义' } as const;
-export const goalTypes = { count: '累计打卡', completionRate: '周期完成率', streak: '连续计划日', studyMinutes:'学习时长', reviews:'正式复习次数', matureCards:'当前成熟卡片', recallRate:'实际回忆率' } as const;
+export const goalTypes = { count: '累计打卡', completionRate: '周期完成率', streak: '连续计划日', studyMinutes:'学习时长', reviews:'正式复习次数', matureCards:'当前成熟卡片', recallRate:'实际回忆率',tasks:'完成待办' } as const;
 export const modes = { focus: '专注', short: '短休息', long: '长休息', stopwatch: '正计时' } as const;
 export const modeMinutes = { focus: 25, short: 5, long: 15, stopwatch: 0 } as const;
 
@@ -17,7 +17,7 @@ const label = z.string().trim().min(1).max(90);
 const stamp = { id, updatedAt: instant };
 const domain = z.object({ ...stamp, title: label, description: z.string().max(300), color: z.enum(colors) });
 const routine = z.object({ ...stamp, title: label });
-const event = z.object({ ...stamp, title: label, date: day, domainId: id.optional(), note: z.string().max(500) });
+const event = z.object({ ...stamp, sourceTaskId:id.optional(), title: label, date: day, domainId: id.optional(), note: z.string().max(500) });
 const pause = z.object({ start: day, end: day }).refine(range => range.start <= range.end, '暂停结束日期必须晚于或等于起始日期');
 export const milestoneSchema = z.object({ id, title: label, doneOn: day.optional() });
 export type Domain = z.infer<typeof domain>;
@@ -52,10 +52,10 @@ const habit = habitFields.extend({
 }).refine(h => h.revisions.every((r, i, all) => i === 0 || all[i - 1].effective < r.effective), '计划版本必须按日期递增');
 const entry = z.object({ habitId: id, date: day, completed: z.boolean(), source: z.enum(['manual','memoria']).optional(), quantity: z.number().positive().max(1_000_000).optional(), skipReason: z.string().trim().min(1).max(160).optional(), createdAt: instant, updatedAt: instant });
 const focusMode = z.enum(['focus', 'short', 'long', 'stopwatch']);
-const goalType = z.enum(['count', 'completionRate', 'streak','studyMinutes','reviews','matureCards','recallRate']);
+const goalType = z.enum(['count', 'completionRate', 'streak','studyMinutes','reviews','matureCards','recallRate','tasks']);
 const seconds = z.number().int().min(1).max(86_400);
 const epoch = z.number().int().min(0).max(8_640_000_000_000_000);
-const sessionLinks = { deckId: id.optional(), nodeId: id.optional(), goalId: id.optional(), domainId: id.optional(), task: z.string().trim().max(120).optional() };
+const sessionLinks = { taskId:id.optional(), deckId: id.optional(), nodeId: id.optional(), goalId: id.optional(), domainId: id.optional(), task: z.string().trim().max(120).optional() };
 const timer = z.object({
   ...sessionLinks, elapsedMs: z.number().int().min(0).max(86_400_000).optional(), runningSince: epoch.optional(),
   id, mode: focusMode, habitId: id.optional(), startedAt: epoch,
@@ -180,7 +180,7 @@ export function parseBackup(text: string) {
   if (text.length > 80_000_000) throw new Error('备份文件过大。');
   let parsed: unknown;
   try { parsed = JSON.parse(text); } catch { throw new Error('请选择有效的 JSON 备份。'); }
-  const result = snapshotSchema.safeParse(typeof parsed === 'object' && parsed !== null && 'version' in parsed && parsed.version === 3 && 'journal' in parsed ? parsed.journal : parsed);
+  const result = snapshotSchema.safeParse(typeof parsed === 'object' && parsed !== null && 'version' in parsed && [3,4].includes(Number(parsed.version)) && 'journal' in parsed ? parsed.journal : parsed);
   if (!result.success) throw new Error('备份无法导入：' + result.error.issues[0].message);
   return result.data;
 }

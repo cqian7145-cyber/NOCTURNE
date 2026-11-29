@@ -1,3 +1,6 @@
+import {agenda} from '../app/agenda';
+import {useAgenda} from './agenda/task-editor';
+import {isActive,isOpen} from '../core/agenda/task-engine';
 import { useEffect, useRef, useState } from 'react';
 import { Command, Search } from 'lucide-react';
 import { useNavigate } from 'react-router';
@@ -16,6 +19,8 @@ export function CommandCenter({ pages }: { pages: readonly { path: string; label
   useEffect(() => { if (open) requestAnimationFrame(() => search.current?.focus()); }, [open]);
   const { data, stats, today, reduced, toggle, commit } = useJournal();
   const edit = useHabitEditor();
+  const {tasks,edit:editTask}=useAgenda();
+  const matches=open?tasks.filter(t=>!t.deletedAt&&('查看待办 '+t.title+' 完成待办 '+t.title).toLowerCase().includes(query.trim().toLowerCase())).slice(0,12):[];
   const navigate = useNavigate();
   function show() { setQuery(''); setIndex(0); setOpen(true); }
   useEffect(() => {
@@ -28,6 +33,9 @@ export function CommandCenter({ pages }: { pages: readonly { path: string; label
     return () => window.removeEventListener('keydown', key);
   }, []);
   const actions: Action[] = [
+    { label:'新建待办',detail:'事务',run:()=>editTask({draft:{scheduledDate:today}})},
+    { label:'打开待办收件箱',detail:'事务',run:()=>navigate('/agenda?view=inbox')},
+    ...(query.startsWith('添加待办 ')&&query.slice(5).trim()?[{label:query,detail:'快速创建',run:()=>void commit(()=>agenda.save({title:query.slice(5).trim(),scheduledDate:today}),'待办已创建。')}]:[]),
     { label: '新建习惯', detail: '行动', run: () => edit() },
     { label: '新建目标', detail: '行动', run: () => navigate('/goals?create=1') },
     { label: '开始专注', detail: '计时', run: () => navigate('/focus') },
@@ -43,6 +51,7 @@ export function CommandCenter({ pages }: { pages: readonly { path: string; label
         : void toggle(habit, today, false),
     })),
     ...pages.map(page => ({ label: page.label, detail: '页面', run: () => navigate(page.path) })),
+    ...matches.flatMap(task=>[{label:'查看待办 '+task.title,detail:'待办',run:()=>{navigate('/agenda?view=pending');editTask({task});}},...(isActive(task)&&isOpen(task)?[{label:'完成待办 '+task.title,detail:'待办',run:()=>void commit(()=>agenda.complete(task.id,task.revision,true),'待办已完成。')}]:[])]),
     ...data.goals.map(goal => ({ label: goal.title, detail: '目标', run: () => navigate('/goals?goal=' + goal.id) })),
   ];
   const visible = actions.filter(item => (item.label + item.detail).toLowerCase().includes(query.trim().toLowerCase())).slice(0, 18);

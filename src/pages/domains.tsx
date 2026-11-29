@@ -1,3 +1,4 @@
+import {DomainTasks} from '../ui/agenda/integrations';
 import { useState } from 'react';
 import { Layers3, Plus, Pencil, Target } from 'lucide-react';
 import { Link } from 'react-router';
@@ -40,6 +41,7 @@ export function Domains() {
       <section className="panel domain-panel" key={domain.id} data-color={domain.color}>
         <PanelHeading title={domain.title} detail={domain.description} action={<IconButton label={'编辑 ' + domain.title} onClick={() => open('domain', domain)}><Pencil size={15} /></IconButton>} />
         <dl className="growth-metrics"><div><dt>近 30 天完成率</dt><dd>{pct(summary.rate)}</dd></div><div><dt>专注分钟</dt><dd>{Math.round(minutes)}</dd></div><div><dt>关联目标</dt><dd>{goals.length}</dd></div></dl>
+        <DomainTasks domainId={domain.id}/>
         <details><summary>查看趋势与关联</summary>
           <WeekChart rows={history} summarizeData={false} />
           <div className="inline-actions">{habits.map(habit => <button key={habit.id} className="choice" onClick={() => editHabit(habit)}>{habit.name}</button>)}

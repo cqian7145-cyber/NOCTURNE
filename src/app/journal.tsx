@@ -1,3 +1,4 @@
+import {taskGoalValues} from '../core/agenda/task-stats';
 import {useQuery,memoria} from './memoria';
 import {learningGoalValues} from '../core/memoria/analytics';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -50,15 +51,15 @@ export function notificationPermission() {
   return window.isSecureContext && 'Notification' in window ? Notification.permission : 'unsupported' as const;
 }
 
-async function showNotification(body: string, tag: string) {
+export async function showNotification(body: string, tag: string,title='NOCTURNE 习惯提醒') {
   if (notificationPermission() !== 'granted') return;
   try {
     const worker = await navigator.serviceWorker?.getRegistration();
     if (worker?.active) {
-      await worker.showNotification('NOCTURNE 习惯提醒', { body, tag });
+      await worker.showNotification(title, { body, tag });
       return;
     }
-    new Notification('NOCTURNE 习惯提醒', { body, tag });
+    new Notification(title, { body, tag });
   } catch {
     // The in-app reminder is already visible if the OS cannot show a notification.
   }
@@ -223,7 +224,7 @@ export function JournalProvider({ children }: { children: ReactNode }) {
 
   useEffect(()=>{if(data)void memoria.refreshBridge().catch(()=>{});},[data]);
   const { date: today, time } = data ? clock(data.settings.zone, now) : { date: '', time: '' };
-  const {value:learning}=useQuery(()=>data?learningGoalValues(memoria.db,data):Promise.resolve({}),[data]);
+  const {value:learning}=useQuery(async()=>data?{...await learningGoalValues(memoria.db,data),...taskGoalValues(data,await repository.database.tasks.toArray())}:{},[data]);
   const stats = useMemo(() => data ? makeStats(data, today,learning) : null, [data, today,learning]);
 
   if (loadError) return (

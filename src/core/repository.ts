@@ -1,10 +1,10 @@
 import { liveQuery } from 'dexie';
-import {capture,restoreFull,type FullBackup} from './memoria/exchange';
+import {capture,restoreFull,parseFull,type FullBackup} from './memoria/exchange';
 import { JournalDatabase } from './database';
 import { addDays, clock, maxDay, validDay } from './dates';
 import { elapsedStopwatch, finishTimer, millisecondsLeft, saveWorkSession } from './focus';
 import {
-  emptySnapshot, goalGraphIssue, mergeBackup, parseDomain, parseEvent, parseGoal, parseHabit, parseReview, parseRoutine, parseSettings, snapshotSchema,
+  emptySnapshot, goalGraphIssue, parseDomain, parseEvent, parseGoal, parseHabit, parseReview, parseRoutine, parseSettings, snapshotSchema,
   type ChronicleEvent, type Domain, type FocusMode, type GoalFields, type Habit, type HabitFields, type Review, type Settings, type Snapshot,
 } from './model';
 import { scheduled, weeklyCommitment } from './stats';
@@ -52,14 +52,16 @@ export function createRepository(name = 'nocturne') {
   }
 
   async function change<T>(mutate: Mutation<T>, write: (result: T) => boolean = () => true): Promise<T> {
-    return db.transaction('rw', [db.journal,db.studyRules,db.knowledgeNodes], async () => {
+    return db.transaction('rw', [db.journal,db.studyRules,db.knowledgeNodes,db.tasks], async () => {
       const row = await db.journal.get(recordId);
       const data = row?.value ?? emptySnapshot();
-      const oldHabits=new Set(data.habits.map(h=>h.id)),oldDomains=new Set(data.domains.map(d=>d.id));
+      const oldHabits=new Set(data.habits.map(h=>h.id)),oldDomains=new Set(data.domains.map(d=>d.id)),oldGoals=new Set(data.goals.map(g=>g.id));
       const result = mutate(data);
       const removedHabits=[...oldHabits].filter(id=>!data.habits.some(h=>h.id===id)),removedDomains=[...oldDomains].filter(id=>!data.domains.some(d=>d.id===id));
       for(const rule of removedHabits.length?await db.studyRules.toArray():[])if(removedHabits.includes(rule.habitId))await db.studyRules.delete(rule.id);
       for(const node of removedDomains.length?await db.knowledgeNodes.toArray():[])if(node.domainId&&removedDomains.includes(node.domainId)){delete node.domainId;node.revision++;await db.knowledgeNodes.put(node);}
+      const removedGoals=[...oldGoals].filter(id=>!data.goals.some(g=>g.id===id));
+      if(removedDomains.length||removedGoals.length)for(const task of await db.tasks.toArray()){let changed=false;if(task.domainId&&removedDomains.includes(task.domainId)){delete task.domainId;changed=true;}if(task.goalId&&removedGoals.includes(task.goalId)){delete task.goalId;changed=true;}if(changed){task.revision++;task.updatedAt=timestamp();await db.tasks.put(task);}}
       if (write(result)) await db.journal.put({ id: recordId, value: data });
       return result;
     });
@@ -332,12 +334,7 @@ export function createRepository(name = 'nocturne') {
       return JSON.stringify(await capture(db));
     },
     restore(imported: Snapshot | FullBackup, mode: 'merge' | 'replace', choice?: 'local'|'incoming') {
-      if(imported.version===3)return restoreFull(db,imported,mode,choice);
-      const incoming = snapshotSchema.parse(imported);
-      return change(data => {
-        const restored = mode === 'merge' ? mergeBackup(data, incoming) : incoming;
-        Object.assign(data, restored);
-      });
+      return restoreFull(db,imported.version===4?imported:parseFull(JSON.stringify(imported)),mode,choice);
     },
     clear() {
       return db.transaction('rw',db.tables,async()=>{for(const table of db.tables)await table.clear();await db.journal.put({id:'current',value:emptySnapshot()});});

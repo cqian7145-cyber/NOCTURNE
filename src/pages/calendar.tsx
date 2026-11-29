@@ -1,3 +1,6 @@
+import {CalendarTasks} from '../ui/agenda/integrations';
+import {useAgenda} from '../ui/agenda/task-editor';
+import {onCalendarDay} from '../core/agenda/task-engine';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3 } from 'lucide-react';
 import { useSearchParams } from 'react-router';
@@ -14,6 +17,9 @@ const fullLabel = { month: 'long', day: 'numeric', weekday: 'long' } as const;
 
 function DateDetails({ date, heading }: { date: string; heading: boolean }) {
   const { stats, today } = useJournal();
+  const {tasks}=useAgenda();
+  const {data}=useJournal();
+  const taskCount=tasks.filter(t=>onCalendarDay(t,date,data.settings.zone)).length;
   const row = stats.daily(date);
   const due = stats.due(date);
   const future = date > today;
@@ -28,12 +34,14 @@ function DateDetails({ date, heading }: { date: string; heading: boolean }) {
       <HabitRows habits={due} date={date} showTimes />
       {future && <p className="field-note"><Clock3 size={14} aria-hidden />到当天即可打卡。</p>}
       {date < today && <p className="field-note"><Clock3 size={14} aria-hidden />补卡计入选中日期，并保留实际录入时间。</p>}
-    </> : <Empty icon={CalendarDays} title="当天没有计划" />}
+    </> : !taskCount&&<Empty icon={CalendarDays} title="当天没有计划" />}
+    <CalendarTasks date={date}/>
   </>;
 }
 
 export function Calendar() {
   const { data, stats, today, reduced } = useJournal();
+  const {tasks}=useAgenda();
   const [query, setQuery] = useSearchParams();
   const queryDate = query.get('date') ?? '';
   const date = validDay(queryDate) ? queryDate : today;
@@ -84,8 +92,9 @@ export function Calendar() {
           {Array.from({ length: 7 }, (_, index) => <span className="calendar-weekday" key={index}>周{weekdays[(start + index) % 7]}</span>)}
           {days.map(day => {
             const row = stats.daily(day);
+            const taskCount=tasks.filter(t=>onCalendarDay(t,day,data.settings.zone)).length;
             const outside = monthStart(day) !== month;
-            const label = dateLabel(day, { ...fullLabel, year: 'numeric' }) + '，' + describeDay(row, today);
+            const label = dateLabel(day, { ...fullLabel, year: 'numeric' }) + '，' + describeDay(row, today)+(taskCount?'，'+taskCount+' 项事务':'');
             return <button type="button" className="calendar-day" key={day} disabled={!validDay(day)}
               data-level={heatLevel(row, today)} data-outside={outside}
               aria-current={day === today ? 'date' : undefined} aria-pressed={day === date} aria-label={label}
@@ -93,6 +102,7 @@ export function Calendar() {
               ref={element => { if (element) refs.current.set(day, element); else refs.current.delete(day); }}
               onClick={() => choose(day, true)} onFocus={() => setFocused(day)} onKeyDown={event => seek(event, day)}>
               <span className="day-number">{Number(day.slice(8))}</span>
+              {taskCount>0&&<span className="calendar-task-marker">事务 {taskCount}</span>}
               {row.planned > 0 && <span className="calendar-status"><i /><span>{row.done}/{row.planned}</span></span>}
             </button>;
           })}
